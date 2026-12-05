@@ -2,6 +2,9 @@
 require_once __DIR__ ."/pattern_check.php";
 require_once __DIR__ ."/bootstrap.php";
 require_once __DIR__ ."/../db.php";
+require_once __DIR__ ."/auth.php";
+
+RequireLogin();
 
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -15,31 +18,30 @@ if($method == 'GET' && isset($_GET['id'])) {
     update_cust((int)$_GET['id']);
 }
 
-// show all customers' info.
 function show_all_results() {
     $pdo = get_connection();
-    $instr = $pdo->query('
-    select cust_no, co_name, contact_name, C.phone, staff_no
-    from `Customer` C join `Staff` using (staff_id)
-    ');
+    $instr = $pdo->query('select cust_no, co_name from `Customer`');
     echo json_encode($instr->fetchAll(), JSON_UNESCAPED_UNICODE);
 }
 
-// show one customer's info.
+// show the detail of one customer
 function show_one_result(int $id) {
     $pdo = get_connection();
     $instr = $pdo->prepare('
-    select cust_no, co_name, contact_name, C.phone, staff_no
+    select cust_no, co_name, contact_name, C.phone, staff_no, staff_id
     from `Customer` C join `Staff` using (staff_id)
     where cust_id = :id
     ');
     $instr->execute(['id'=>$id]);
     $result = $instr->fetch();
-
+    
     // 處理error: id不存在
     if(!$result) {
         throw new NotFoundError("該客戶ID不存在");
     }
+
+    PermissionCheck($result['staff_id']);
+    unset($result['staff_id']);
 
     echo json_encode($result, JSON_UNESCAPED_UNICODE);
 }
@@ -68,7 +70,7 @@ function InputCheck (array $data): array {
 function create_cust() {
     /*
     checklist:
-    1. do input check
+    1. input check
     2. firm staff_no exists
     3. firm staff active
     4. firm staff dept.
@@ -103,13 +105,12 @@ function create_cust() {
             throw new OtherError('該員工非業務人員');
         }
         
-
         // start to insert
         $instr = $pdo->prepare('insert into `Customer` (co_name, contact_name, phone, staff_id)
         values (:co_name, :contact_name, :phone, :staff_id)');
         $instr->execute([
             'co_name'=>$data['co_name'],
-            'contact_name'=>$data['cotact_name'] ?? null,
+            'contact_name'=>$data['contact_name'] ?? null,
             'phone'=>$data['phone'],
             'staff_id'=>$staff['staff_id'],
         ]);
@@ -133,13 +134,14 @@ function create_cust() {
 function update_cust(int $id) {
     /*
     checklist:
-    1. do input check
+    1. input check
     2. firm cust_id exists
-    3. firm staff_no exists if staff_no had been change
-    4. firm staff active if staff_no had been change
+    3. 管理層 check 4-6 o.w. 其他員工更新不需要放staff_id
+    4. firm staff_no exists
+    5. firm staff active
+    6. firm staff dept.
     */
     $data = json_decode(file_get_contents("php://input"), true);
-    // 處理空白字元
     foreach($data as $key => $value) {
         if(is_string($value)) {
             $data[$key] = trim($value);
@@ -161,33 +163,49 @@ function update_cust(int $id) {
         if(!$cust) {
             throw new NotFoundError("該客戶ID不存在");
         }
+        PermissionCheck($cust['staff_id']);
 
-        // firm staff_no exists, active, dept.
-        $instr = $pdo->prepare('select * from `Staff` where staff_no = :staff_no');
-        $instr->execute(['staff_no'=>$data['staff_no']]);
-        $staff = $instr->fetch();
-        if(!$staff) {
-            throw new NotFoundError("該員工ID不存在");
-        }
-        if(!$staff['is_active']) {
-            throw new OtherError('該員工已離職');
-        }
-        if($staff['dept'] == "清潔部門") {
-            throw new OtherError('該員工非業務人員');
-        }
+        if($_SESSION['role'] === 'admin') {
+            // firm staff_no exists, active, dept.
+            $instr = $pdo->prepare('select * from `Staff` where staff_no = :staff_no');
+            $instr->execute(['staff_no'=>$data['staff_no']]);
+            $staff = $instr->fetch();
+            if(!$staff) {
+                throw new NotFoundError("該員工ID不存在");
+            }
+            if(!$staff['is_active']) {
+                throw new OtherError('該員工已離職');
+            }
+            if($staff['dept'] === "清潔部門") {
+                throw new OtherError('該員工非業務人員');
+            }
 
-        // start to update
-        $instr = $pdo->prepare('update `Customer` set 
-        co_name=:co_name, contact_name=:contact_name, phone=:phone, staff_id=:staff_id');
-        $instr->execute([
-            'co_name'=>$data['co_name'],
-            'contact_name'=>$data['cotact_name'] ?? null,
-            'phone'=>$data['phone'],
-            'staff_id'=>$staff['staff_id'],
-        ]);
+            // start to update
+            $instr = $pdo->prepare('update `Customer` set 
+            co_name=:co_name, contact_name=:contact_name, phone=:phone, staff_id=:staff_id
+            where cust_id=:id');
+            $instr->execute([
+                'co_name'=>$data['co_name'],
+                'contact_name'=>$data['contact_name'] ?? null,
+                'phone'=>$data['phone'],
+                'staff_id'=>$staff['staff_id'],
+                'id'=>$id,
+            ]);
+        } else {
+            // 不用更新 staff_id
+            $instr = $pdo->prepare('update `Customer` set 
+            co_name=:co_name, contact_name=:contact_name, phone=:phone
+            where cust_id=:id');
+            $instr->execute([
+                'co_name'=>$data['co_name'],
+                'contact_name'=>$data['contact_name'] ?? null,
+                'phone'=>$data['phone'],
+                'id'=>$id,
+            ]);
+        }
         $pdo->commit();
 
-        http_response_code(201);
+        http_response_code(200);
         echo json_encode(["message" => "update successed"], JSON_UNESCAPED_UNICODE);
     
     } catch (Exception $e) {
