@@ -18,14 +18,14 @@ if($method == 'GET' && isset($_GET['id'])) {
     update_cust((int)$_GET['id']);
 }
 
-function show_all_results() {
+function show_all_results(): void {
     $pdo = get_connection();
     $instr = $pdo->query('select cust_no, co_name from `Customer`');
     echo json_encode($instr->fetchAll(), JSON_UNESCAPED_UNICODE);
 }
 
 // show the detail of one customer
-function show_one_result(int $id) {
+function show_one_result(int $id): void {
     $pdo = get_connection();
     $instr = $pdo->prepare('
     select cust_no, co_name, contact_name, C.phone, staff_no, staff_id
@@ -67,7 +67,7 @@ function InputCheck (array $data): array {
 }
 
 // create a new customer
-function create_cust() {
+function create_cust(): void {
     /*
     checklist:
     1. input check
@@ -92,7 +92,10 @@ function create_cust() {
     $pdo->beginTransaction();
     try {
         // firm staff_no exists, active, dept.
-        $instr = $pdo->prepare('select * from `Staff` where staff_no = :staff_no');
+        $instr = $pdo->prepare('
+        select staff_id, S.is_active, can_in_charge
+        from `Staff` S join `Department` D using (dept_id)
+        where staff_no = :staff_no');
         $instr->execute(['staff_no'=>$data['staff_no']]);
         $staff = $instr->fetch();
         if(!$staff) {
@@ -101,7 +104,7 @@ function create_cust() {
         if(!$staff['is_active']) {
             throw new OtherError('該員工已離職');
         }
-        if($staff['dept'] == "清潔部門") {
+        if(!$staff['can_in_charge']) {
             throw new OtherError('該員工非業務人員');
         }
         
@@ -131,7 +134,7 @@ function create_cust() {
     }
 }
 
-function update_cust(int $id) {
+function update_cust(int $id): void {
     /*
     checklist:
     1. input check
@@ -167,7 +170,10 @@ function update_cust(int $id) {
 
         if($_SESSION['role'] === 'admin') {
             // firm staff_no exists, active, dept.
-            $instr = $pdo->prepare('select * from `Staff` where staff_no = :staff_no');
+            $instr = $pdo->prepare('
+            select staff_id, S.is_active, can_in_charge
+            from `Staff` S join `Department` D using (dept_id)
+            where staff_no = :staff_no');
             $instr->execute(['staff_no'=>$data['staff_no']]);
             $staff = $instr->fetch();
             if(!$staff) {
@@ -176,7 +182,7 @@ function update_cust(int $id) {
             if(!$staff['is_active']) {
                 throw new OtherError('該員工已離職');
             }
-            if($staff['dept'] === "清潔部門") {
+            if(!$staff['can_in_charge']) {
                 throw new OtherError('該員工非業務人員');
             }
 
