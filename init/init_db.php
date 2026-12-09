@@ -25,7 +25,7 @@ function ClearSeedData(PDO $pdo): void {
     $tables = [
         'Staff', 'Customer', 'Supplier', 'Invertory',
         'Purchase', 'Order', 'Sequences', 'Order_details', 
-        'Purchase_details', 'login_info',
+        'Purchase_details', 'login_info', 'Department'
     ];
  
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');

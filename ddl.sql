@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS `Staff` (
 	`staff_id` INTEGER NOT NULL AUTO_INCREMENT,
 	`staff_no` VARCHAR(9) UNIQUE COMMENT 'Format: CS-XXXXXX(6 Xs)',
 	`name` VARCHAR(100) NOT NULL,
-	`dept` VARCHAR(50) NOT NULL,
+	`dept_id` INTEGER NOT NULL,
 	`phone` VARCHAR(30),
 	`is_active` BOOLEAN NOT NULL DEFAULT true,
 	PRIMARY KEY(`staff_id`)
@@ -36,6 +36,14 @@ CREATE TABLE IF NOT EXISTS `login_info` (
 	`pw_hash` VARCHAR(255) NOT NULL,
 	`role` VARCHAR(255) NOT NULL CHECK(role in ( "admin", "staff")),
 	PRIMARY KEY(`staff_id`)
+);
+
+
+CREATE TABLE IF NOT EXISTS `Department` (
+	`dept_id` INTEGER NOT NULL AUTO_INCREMENT,
+	`name` VARCHAR(255) NOT NULL UNIQUE,
+	`is_active` BOOLEAN NOT NULL DEFAULT true,
+	PRIMARY KEY(`dept_id`)
 );
 
 
@@ -134,4 +142,7 @@ ADD FOREIGN KEY(`goods_id`) REFERENCES `Invertory`(`goods_id`)
 ON UPDATE NO ACTION ON DELETE NO ACTION;
 ALTER TABLE `login_info`
 ADD FOREIGN KEY(`staff_id`) REFERENCES `Staff`(`staff_id`)
+ON UPDATE NO ACTION ON DELETE NO ACTION;
+ALTER TABLE `Staff`
+ADD FOREIGN KEY(`dept_id`) REFERENCES `Department`(`dept_id`)
 ON UPDATE NO ACTION ON DELETE NO ACTION;
