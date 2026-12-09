@@ -2,11 +2,13 @@
   "Department": [
     {
       "_ref": "dept_1",
-      "name": "管理層"
+      "name": "管理層",
+      "can_in_charge": "1"
     },
     {
       "_ref": "dept_2",
-      "name": "CS"
+      "name": "CS",
+      "can_in_charge": "1"
     },
     {
       "_ref": "dept_3",
