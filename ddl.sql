@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS `Department` (
 	`dept_id` INTEGER NOT NULL AUTO_INCREMENT,
 	`name` VARCHAR(255) NOT NULL UNIQUE,
 	`is_active` BOOLEAN NOT NULL DEFAULT true,
+	`can_in_charge` BOOLEAN NOT NULL DEFAULT false,
 	PRIMARY KEY(`dept_id`)
 );
 
