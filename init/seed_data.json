@@ -1,69 +1,84 @@
 {
+  "Department": [
+    {
+      "_ref": "dept_1",
+      "name": "管理層"
+    },
+    {
+      "_ref": "dept_2",
+      "name": "CS"
+    },
+    {
+      "_ref": "dept_3",
+      "name": "清潔部門"
+    }
+  ],
   "Staff": [
     {
       "_ref": "staff_1",
       "name": "吳秋香",
-      "dept": "CS",
+      "dept_id": "@dept_2",
       "phone": "07-27420875"
     },
     {
       "_ref": "staff_2",
       "name": "黄子恩",
-      "dept": "管理層",
+      "dept_id": "@dept_1",
       "phone": "(06) 82956644"
     },
     {
       "_ref": "staff_3",
       "name": "張俊賢",
-      "dept": "管理層",
+      "dept_id": "@dept_1",
       "phone": "0937960903"
     },
     {
       "_ref": "staff_4",
       "name": "姚正雄",
-      "dept": "CS",
+      "dept_id": "@dept_2",
       "phone": "035 98767195"
     },
     {
       "_ref": "staff_5",
       "name": "黃家銘",
-      "dept": "CS",
+      "dept_id": "@dept_2",
       "phone": "(00) 77491812"
     },
     {
       "_ref": "staff_6",
       "name": "王秀梅",
-      "dept": "管理層",
+      "dept_id": "@dept_1",
       "phone": "(01) 47235667"
     },
     {
       "_ref": "staff_7",
       "name": "林惠玲",
-      "dept": "管理層",
+      "dept_id": "@dept_1",
       "phone": "01 8474222"
     },
     {
       "_ref": "staff_8",
       "name": "李怡君",
-      "dept": "管理層",
+      "dept_id": "@dept_1",
       "phone": "0905-531476"
     },
     {
       "_ref": "staff_9",
       "name": "王麗雪",
-      "dept": "CS",
-      "phone": "03-2848797"
+      "dept_id": "@dept_2",
+      "phone": "03-2848797",
+      "is_active": 0
     },
     {
       "_ref": "staff_10",
       "name": "賴政宏",
-      "dept": "CS",
+      "dept_id": "@dept_2",
       "phone": "06-98958672"
     },
     {
       "_ref": "staff_10",
       "name": "許柏諺",
-      "dept": "清潔部門",
+      "dept_id": "@dept_3",
       "phone": "(03) 19163997"
     }
   ],
